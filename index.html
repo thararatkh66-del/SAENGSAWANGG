@@ -362,6 +362,8 @@ body.on-level2 header, body.on-level2 main, body.on-level2 #touchPad { visibilit
 /* ===== PHONE: identical to tablet layout - chips stay solid for legibility ===== */
 #phoneCase { display: none !important; }
 html.phone header > div:last-child > div { opacity: 1; background: #282332; border: 1px solid #5a4f65; }
+html.dev-tablet header > div:last-child > div { opacity: 1 !important; background: #1d1a27 !important; border: 2px solid #8a7b97 !important; }
+html.dev-tablet header > div:last-child .pixel { filter: brightness(1.25); text-shadow: 0 0 1px currentColor; }
 
 /* =====================================================================
    DEVICE PROFILES  (html.dev-pc / dev-tablet / dev-mobile, set by the picker)
@@ -1205,7 +1207,7 @@ function advance() {
 function walkTo(tx, ty, cb) { auto = {tx, ty, cb}; }
 function goScene(sc) {
   scene = sc; player.dx = player.dy = 0;
-  if (sc === "rooms") { layoutRooms(); player.x = ROOM_GEO.sx; player.y = ROOM_GEO.sy; }
+  if (sc === "rooms") { player.x = ROOM_GEO.sx; player.y = ROOM_GEO.sy; }
   else { player.x = LB.sx; player.y = LB.sy + 55; }
 }
 
@@ -1315,38 +1317,38 @@ layoutLobby(1000, 680);
 const RS = {f: 1, sx: 1, sy: 1, dx: 0, dy: 0};   // room-furniture layout: f = item size, sx/sy = how far the design positions are spread
 const ROOM_BASE = rooms.map(r => ({lx: r.letter.x - r.x, ly: r.letter.y - r.y}));   // letter position inside its room (design size)
 let ROOM_DOORS = [], ROOM_WALK = [], ROOM_GEO = {cx: 500, cy: 337, sx: 500, sy: 405};
-/* The four rooms grow to fill the whole canvas (furniture keeps its size and stays centred in its room). */
-/* extra space at the top of the rooms view so the floating CASE box never covers the top row of rooms */
-function roomsTopPad() {
-  if (DEV === "pc") return 0;
-  const mb = document.getElementById("missionBar"), cr = canvas.getBoundingClientRect();
-  if (mb && cr.width && getComputedStyle(mb).position === "fixed") {
-    const bottom = mb.getBoundingClientRect().bottom - cr.top;                 // CASE box bottom, in screen px over the canvas
-    return Math.max(0, Math.min(70, Math.round(bottom / (cr.width / canvas.width) - 35 + 8)));
-  }
-  return DEV === "tablet" ? 34 : 22;                                            // fallback before the box can be measured
+/* Canvas-pixel height covered at the top by the floating CASE bar (only when it is position:fixed over the canvas, i.e. touch landscape). */
+let _caseInset = 0;
+function caseBarInset() {
+  if (DEV === "pc" && Math.min(innerWidth, innerHeight) >= 600) return 0;
+  const mb = document.getElementById("missionBar"); if (!mb || getComputedStyle(mb).position !== "fixed") return 0;
+  const cr = canvas.getBoundingClientRect(); if (!cr.width) return 0;
+  const bottom = (mb.getBoundingClientRect().bottom - cr.top) / (cr.width / canvas.width);
+  return bottom > 0 ? Math.min(Math.round(canvas.height * 0.3), Math.ceil(bottom + 8)) : 0;
 }
+/* The four rooms grow to fill the whole canvas (furniture keeps its size and stays centred in its room). */
 function layoutRooms() {
-  const W = canvas.width, H = canvas.height, M = 35, GX = 46, GT = 44, B = 40, T = roomsTopPad(), Mt = M + T;   // Mt = top edge of the rooms
-  const rw = Math.floor((W - 2*M - GX) / 2), rh = Math.floor((H - Mt - B - GT) / 2);
+  const W = canvas.width, H = canvas.height, M = 35, GX = 46, GT = 44, B = 40;
+  const MT = Math.max(M, caseBarInset());   // top margin: rooms start below the floating CASE bar (touch landscape)
+  const rw = Math.floor((W - 2*M - GX) / 2), rh = Math.floor((H - MT - B - GT) / 2);
   const touchy = DEV !== "pc" || Math.min(innerWidth, innerHeight) < 600;   // tablets + phones (any profile on a phone-sized screen)
   const dx = touchy ? 0 : Math.round((rw - 450) / 2), dy = touchy ? 0 : Math.round((rh - 285) / 2);
   const sx = touchy ? rw / 450 : 1, sy = touchy ? rh / 285 : 1;
-  const f = touchy ? Math.max(1, Math.min(1.3, sx, sy * 1.3)) : 1;          // bigger beds / windows / clocks / NPC on tablets & phones
+  const f = touchy ? Math.max(1, Math.min(1.3, sx, sy * 1.3)) : Math.max(1.2, Math.min(1.4, rw / 450 * 1.15, rh / 285 * 1.3));          // bigger beds / windows / clocks / NPC on tablets & phones
   Object.assign(RS, {f, sx, sy, dx, dy});
   rooms.forEach((r, i) => {
-    r.w = rw; r.h = rh; r.x = M + (i % 2) * (rw + GX); r.y = Mt + (i >> 1) * (rh + GT);
-    r.dx = dx; r.dy = dy; r.wh = touchy ? Math.round(Math.max(60, 14 + 45 * f + 8)) : 60 + dy;   // wh = height of the back wall
+    r.w = rw; r.h = rh; r.x = M + (i % 2) * (rw + GX); r.y = MT + (i >> 1) * (rh + GT);
+    r.dx = dx; r.dy = dy; r.wh = touchy ? Math.round(Math.max(60, 14 + 45 * f + 8)) : Math.round(Math.max(60, 14 + 45 * f + 8)) + dy;   // wh = height of the back wall
     r.letter.x = r.x + dx + ROOM_BASE[i].lx * sx; r.letter.y = r.y + dy + ROOM_BASE[i].ly * sy;
   });
-  const cx = M + rw + GX / 2, cy = Mt + rh + GT / 2;
+  const cx = M + rw + GX / 2, cy = MT + rh + GT / 2;
   ROOM_GEO = {cx, cy, sx: cx, sy: cy + GT / 2 + 50};
   ROOM_DOORS = rooms.map((r, i) => {
     const left = i % 2 === 0, top = i < 2;
     return {i, x: left ? r.x + r.w : r.x, y1: top ? r.y + r.h - 128 : r.y + r.wh + 17, y2: top ? r.y + r.h - 8 : r.y + r.wh + 137};
   });
   ROOM_WALK = rooms.map(r => [r.x + 6, r.y + r.wh + 2, r.x + r.w - 6, r.y + r.h - 6]);        // room floors
-  ROOM_WALK.push([M + rw + 2, Mt + 5, M + rw + GX - 2, H - B - 4], [M + 1, Mt + rh + 3, W - M - 1, Mt + rh + GT - 3]);   // corridors
+  ROOM_WALK.push([M + rw + 2, MT + 5, M + rw + GX - 2, H - B - 4], [M + 1, MT + rh + 3, W - M - 1, MT + rh + GT - 3]);   // corridors
   ROOM_DOORS.forEach(d => ROOM_WALK.push([d.x - 16, d.y1, d.x + 16, d.y2]));                 // doorways
 }
 layoutRooms();
@@ -1453,6 +1455,10 @@ function draw() {
   ctx.clearRect(0,0,canvas.width,canvas.height);
   if (scene === "level2") return;
   if (scene === "title") { drawTitle(); return; }
+  if (scene === "rooms") {                       // keep the 4 rooms clear of the CASE bar if its size/position changed
+    const ci = caseBarInset();
+    if (Math.abs(ci - _caseInset) > 1) { _caseInset = ci; layoutRooms(); if (!canStandRooms(player.x, player.y)) { player.x = ROOM_GEO.sx; player.y = ROOM_GEO.sy; } }
+  }
   updateCam();
   ctx.save();
   if (scene === "lobby") { ctx.scale(LB.s, LB.s); drawLobby(); }
@@ -1548,7 +1554,7 @@ function drawPrompt(o) {
 function bubbleK() {
   const ctxScale = scene === "lobby" ? LB.s : (scene === "rooms" ? CAM.z : 1);
   const base = Math.min(2.2, Math.max(1, 800 / canvas.getBoundingClientRect().width));
-  const m = (DEV === "mobile" || Math.min(innerWidth, innerHeight) < 600) ? 1.45 : DEV === "tablet" ? 1.25 : 1.1;
+  const m = (DEV === "mobile" || Math.min(innerWidth, innerHeight) < 600) ? 1.45 : DEV === "tablet" ? 1.1 : 1.4;
   return base * m / ctxScale;
 }
 function drawBubble() {
@@ -1974,7 +1980,7 @@ ctx.fillRect(x+5,y+10,6,35);
 ctx.fillRect(x+34,y+10,6,35);
 }
 
-const NPC_SCALE = 1.4;   // all NPCs (lobby staff, police, room doll) on every device
+const NPC_SCALE = DEV === "pc" && Math.min(innerWidth, innerHeight) >= 600 ? 1.75 : 1.4;   // all NPCs (lobby staff, police, room doll) on every device
 function drawDoll(x,y) {
 ctx.save(); ctx.translate(x+15, y+33); ctx.scale(NPC_SCALE, NPC_SCALE); ctx.translate(-(x+15), -(y+33));
 ctx.fillStyle="#6c5664";
