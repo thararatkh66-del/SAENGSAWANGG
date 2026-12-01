@@ -1557,7 +1557,7 @@ function drawPrompt(o) {
 function bubbleK() {
   const ctxScale = scene === "lobby" ? LB.s : (scene === "rooms" ? CAM.z : 1);
   const base = Math.min(2.2, Math.max(1, 800 / canvas.getBoundingClientRect().width));
-  const m = (DEV === "mobile" || Math.min(innerWidth, innerHeight) < 600) ? 1.45 : DEV === "tablet" ? 0.9 : 1.4;
+  const m = (DEV === "mobile" || Math.min(innerWidth, innerHeight) < 600) ? 1.45 : DEV === "tablet" ? 0.9 : 1.1;
   return base * m / ctxScale;
 }
 function drawBubble() {
