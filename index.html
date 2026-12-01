@@ -1511,8 +1511,15 @@ function drawPrompt(o) {
   ctx.fillText(o.label,o.x,o.y-o.click-8); ctx.textAlign = "left";
 }
 
+// One on-screen bubble size for BOTH the lobby and the 4 rooms: divide out whatever zoom the scene is drawn with
+function bubbleK() {
+  const ctxScale = scene === "lobby" ? LB.s : (scene === "rooms" ? CAM.z : 1);
+  const base = Math.min(2.2, Math.max(1, 800 / canvas.getBoundingClientRect().width));
+  const m = (DEV === "mobile" || Math.min(innerWidth, innerHeight) < 600) ? 1.45 : DEV === "tablet" ? 1.25 : 1.1;
+  return base * m / ctxScale;
+}
 function drawBubble() {
-  const L = dialogue.lines[dialogue.i], a = speakers[L.who](), k = uiScale() * (DEV === "pc" ? 0.92 : (DEV === "mobile" || Math.min(innerWidth, innerHeight) < 600) ? 1.2 : 1);
+  const L = dialogue.lines[dialogue.i], a = speakers[L.who](), k = bubbleK();
   ctx.font = "bold 15px Kanit, sans-serif";
   const maxW = 330, lh = 20, lines = [[]];
   let w = 0;
