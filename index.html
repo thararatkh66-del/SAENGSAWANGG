@@ -403,6 +403,22 @@ html.dev-tablet #missionLine { font-size: 12px; }
   }
   html.touch header .pixel { white-space: nowrap; }
 }
+
+/* ---- phone fixes: joystick = ACT size, CASE bar centred on the screen ---- */
+html.touch #touchPad { --ctl: calc(var(--joy) * .8); }
+html.touch #joy, html.touch #actBtn {
+  width: var(--ctl) !important; height: var(--ctl) !important; min-width: 0; min-height: 0;
+  flex: none !important; box-sizing: border-box !important; aspect-ratio: 1 / 1; padding: 0;
+}
+html.touch #joy, html.touch #actBtn { opacity: .6; }
+html.touch #joy.on, html.touch #actBtn:active { opacity: .95; }
+@media (orientation: landscape) {
+  html.dev-mobile.touch #missionBar {
+    left: calc(env(safe-area-inset-left) + var(--hudL, 176px));
+    right: calc(env(safe-area-inset-right) + var(--hudL, 176px));   /* same gap both sides = exact screen centre */
+    margin: 0 auto;
+  }
+}
 </style>
 </head>
 
@@ -1496,7 +1512,7 @@ function drawPrompt(o) {
 }
 
 function drawBubble() {
-  const L = dialogue.lines[dialogue.i], a = speakers[L.who](), k = uiScale() * (DEV === "pc" ? 0.92 : 1);
+  const L = dialogue.lines[dialogue.i], a = speakers[L.who](), k = uiScale() * (DEV === "pc" ? 0.92 : (DEV === "mobile" || Math.min(innerWidth, innerHeight) < 600) ? 1.2 : 1);
   ctx.font = "bold 15px Kanit, sans-serif";
   const maxW = 330, lh = 20, lines = [[]];
   let w = 0;
