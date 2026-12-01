@@ -266,9 +266,9 @@ html.touch #touchPad { flex: none; margin: 0; padding: 4px 22px 10px; }
   }
   html.touch #touchPad * { pointer-events: none; }
   html.touch #touchPad button, html.touch #touchPad #joy { pointer-events: auto; }
-  html.touch #joy { width: var(--joy); height: var(--joy); opacity: .6; }
+  html.touch #joy { width: calc(var(--joy) * .8); height: calc(var(--joy) * .8); opacity: .6; }
   html.touch #joy.on { opacity: .95; }
-  html.touch #actBtn { width: calc(var(--joy) * .72); height: calc(var(--joy) * .72); font-size: 10px; opacity: .55; }
+  html.touch #actBtn { width: calc(var(--joy) * .8); height: calc(var(--joy) * .8); font-size: 10px; opacity: .55; }
   html.touch #actBtn:active { opacity: .95; }
 }
 /* small-height windows: compact popups so everything fits */
@@ -368,7 +368,7 @@ html.phone header > div:last-child > div { opacity: 1; background: #282332; bord
    ===================================================================== */
 
 /* --- touch controls: sized per device, same in portrait & landscape --- */
-html.touch #joy { width: var(--joy); height: var(--joy); }
+html.touch #joy { width: calc(var(--joy) * .8); height: calc(var(--joy) * .8); }
 html.touch #actBtn { width: calc(var(--joy) * .8); height: calc(var(--joy) * .8); font-size: clamp(8px, calc(var(--joy) * .13), 12px); }
 html.dev-mobile #touchPad { --joy: 88px; padding: 2px 18px 8px; }
 html.dev-tablet #touchPad { --joy: 120px; padding: 4px 28px 12px; }
@@ -1316,11 +1316,12 @@ function canStandRooms(px, py) {                 // the whole footprint (feet ar
   for (let dx = -8; dx <= 8; dx += 2) for (const dy of [4, 8.5, 13]) if (!inWalk(px + dx, py + dy)) return false;
   return true;
 }
-function update() {
+function update(k) {
+  k = k || 1;
   if (auto) {
     const dx = auto.tx - player.x, dy = auto.ty - player.y, d = Math.hypot(dx, dy);
-    if (d <= 3) { const cb = auto.cb; auto = null; if (cb) cb(); }
-    else { player.x += dx/d*3; player.y += dy/d*3; }
+    if (d <= 3 * k) { const cb = auto.cb; auto = null; if (cb) cb(); }
+    else { const st = Math.min(d, 3 * k); player.x += dx/d*st; player.y += dy/d*st; }
     return;
   }
   if (!dialogue) {
@@ -1330,12 +1331,12 @@ function update() {
       if (kx || ky) { const l = Math.hypot(kx, ky); mx = kx / l * player.speed; my = ky / l * player.speed; }
     }
     if (scene === "rooms") {
-      const nx = player.x + mx, ny = player.y + my;
+      const nx = player.x + mx * k, ny = player.y + my * k;
       if (canStandRooms(nx, player.y)) player.x = nx;          // slide along walls instead of stopping dead
       if (canStandRooms(player.x, ny)) player.y = ny;
       if (!canStandRooms(player.x, player.y)) { player.x = ROOM_GEO.sx; player.y = ROOM_GEO.sy; }
     } else {
-      player.x += mx; player.y += my;
+      player.x += mx * k; player.y += my * k;
       const minY = scene === "lobby" ? LB.minY : 12;
       player.x = Math.max(12, Math.min(LB.vw-12, player.x));
       player.y = Math.max(minY, Math.min(LB.vh-12, player.y));
@@ -1990,9 +1991,9 @@ function loop(t) {
   if (!lastT) lastT = t || 0;
   acc += Math.min(250, (t || 0) - lastT); lastT = t || 0;
   if (scene === "level2") { acc = 0; return; }
-  let n = 0;
-  while (acc >= STEP && n < 6) { update(); acc -= STEP; n++; }
-  if (n === 6) acc = 0;
+  // smooth: one update per displayed frame, scaled by the real frame time (no judder on 90/120 Hz screens)
+  const k = Math.max(0.25, Math.min(3, acc / STEP)); acc = 0;
+  update(k);
   draw();
 }
 
