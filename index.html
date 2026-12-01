@@ -404,8 +404,13 @@ html.dev-tablet #missionLine { font-size: 12px; }
   html.touch header .pixel { white-space: nowrap; }
 }
 
+html.touch #stage, html.touch canvas { touch-action: none; }
 /* ---- phone fixes: joystick = ACT size, CASE bar centred on the screen ---- */
 html.touch #touchPad { --ctl: calc(var(--joy) * .8); }
+html.dev-tablet.touch #touchPad { --ctl: calc(var(--joy) * .68); }   /* tablet: ACT and joystick, same (smaller) size */
+html.dev-tablet #missionBar { padding: 7px 18px !important; border-radius: 10px; }
+html.dev-tablet #missionBar #caseChip, html.dev-tablet #caseChip { font-size: 11px; }
+html.dev-tablet #missionLine { font-size: 16px; line-height: 1.3; margin-top: 3px; }
 html.touch #joy, html.touch #actBtn {
   width: var(--ctl) !important; height: var(--ctl) !important; min-width: 0; min-height: 0;
   flex: none !important; box-sizing: border-box !important; aspect-ratio: 1 / 1; padding: 0;
@@ -413,10 +418,9 @@ html.touch #joy, html.touch #actBtn {
 html.touch #joy, html.touch #actBtn { opacity: .6; }
 html.touch #joy.on, html.touch #actBtn:active { opacity: .95; }
 @media (orientation: landscape) {
-  html.dev-mobile.touch #missionBar {
-    left: calc(env(safe-area-inset-left) + var(--hudL, 176px));
-    right: calc(env(safe-area-inset-right) + var(--hudL, 176px));   /* same gap both sides = exact screen centre */
-    margin: 0 auto;
+  html.dev-mobile.touch #missionBar, html.dev-tablet.touch #missionBar {
+    left: 50%; right: auto; margin: 0; transform: translateX(-50%);   /* exact screen centre */
+    max-width: calc(100vw - 2 * var(--hudL, 176px));
   }
 }
 </style>
@@ -1144,8 +1148,12 @@ function drawTitle() {
 
 // phone/tablet in landscape: the title scene is drawn as wide as the screen (no black side bars);
 // the game itself stays 1000 x 680
-function applyCanvasMode() {
+let _acmKey = "";
+function applyCanvasMode(soft) {
   const st = $("stage"), sw = (st && st.clientWidth) || innerWidth, sh = (st && st.clientHeight) || innerHeight;
+  const _k = sw + "x" + sh + "|" + (scene === "title" ? "t" : "g") + "|" + canvas.width;
+  if (soft === true && _k === _acmKey) return;   // nothing changed: do not re-lay-out (stops the rooms jittering in full screen)
+  _acmKey = _k;
   let W, H;
   if (scene === "title") {
     const ar = Math.max(1000/680, Math.min(3, sw / sh));
@@ -1161,13 +1169,13 @@ function applyCanvasMode() {
   document.documentElement.style.setProperty("--ar", (W / H).toFixed(4));
   fit();
 }
-window.addEventListener("resize", () => applyCanvasMode());
+window.addEventListener("resize", () => applyCanvasMode(true));
 window.addEventListener("orientationchange", () => { setTimeout(applyCanvasMode, 150); setTimeout(applyCanvasMode, 500); });
 
 function init() {
   setupTouch();
   $("missionBar").addEventListener("click", () => openMission(false));
-  if (window.ResizeObserver) new ResizeObserver(() => applyCanvasMode()).observe($("stage"));
+  if (window.ResizeObserver) new ResizeObserver(() => applyCanvasMode(true)).observe($("stage"));
   if (window.visualViewport) visualViewport.addEventListener("resize", fit);
   document.addEventListener("gesturestart", e => e.preventDefault());
   document.addEventListener("contextmenu", e => { if (IS_TOUCH) e.preventDefault(); });
@@ -1284,7 +1292,7 @@ const CAM = {x: 0, y: 0, z: 1, vw: 1000, vh: 680};
 function roomZoom() {
   const portrait = innerHeight > innerWidth;
   if (DEV === "mobile" || Math.min(innerWidth, innerHeight) < 600) return 1;   // phone-sized screen (whatever the profile):                        // phone: static full view of the 4 rooms, same as PC (no zoom / no camera follow)
-  if (DEV === "tablet") return portrait ? 1.25 : 1.15;
+  if (DEV === "tablet") return 1;   // tablet/iPad: static full view of the 4 rooms, no camera follow
   return 1;
 }
 function updateCam() {
@@ -1304,17 +1312,22 @@ function layoutLobby(W, H) {
     sx: Math.round(vw - 180), sy: wallH + 110, minY: wallH + 95});
 }
 layoutLobby(1000, 680);
+const RS = {f: 1, sx: 1, sy: 1, dx: 0, dy: 0};   // room-furniture layout: f = item size, sx/sy = how far the design positions are spread
 const ROOM_BASE = rooms.map(r => ({lx: r.letter.x - r.x, ly: r.letter.y - r.y}));   // letter position inside its room (design size)
 let ROOM_DOORS = [], ROOM_WALK = [], ROOM_GEO = {cx: 500, cy: 337, sx: 500, sy: 405};
 /* The four rooms grow to fill the whole canvas (furniture keeps its size and stays centred in its room). */
 function layoutRooms() {
   const W = canvas.width, H = canvas.height, M = 35, GX = 46, GT = 44, B = 40;
   const rw = Math.floor((W - 2*M - GX) / 2), rh = Math.floor((H - M - B - GT) / 2);
-  const dx = Math.round((rw - 450) / 2), dy = Math.round((rh - 285) / 2);
+  const touchy = DEV !== "pc" || Math.min(innerWidth, innerHeight) < 600;   // tablets + phones (any profile on a phone-sized screen)
+  const dx = touchy ? 0 : Math.round((rw - 450) / 2), dy = touchy ? 0 : Math.round((rh - 285) / 2);
+  const sx = touchy ? rw / 450 : 1, sy = touchy ? rh / 285 : 1;
+  const f = touchy ? Math.max(1, Math.min(1.3, sx, sy * 1.3)) : 1;          // bigger beds / windows / clocks / NPC on tablets & phones
+  Object.assign(RS, {f, sx, sy, dx, dy});
   rooms.forEach((r, i) => {
     r.w = rw; r.h = rh; r.x = M + (i % 2) * (rw + GX); r.y = M + (i >> 1) * (rh + GT);
-    r.dx = dx; r.dy = dy; r.wh = 60 + dy;                                   // wh = height of the back wall
-    r.letter.x = r.x + dx + ROOM_BASE[i].lx; r.letter.y = r.y + dy + ROOM_BASE[i].ly;
+    r.dx = dx; r.dy = dy; r.wh = touchy ? Math.round(Math.max(60, 14 + 45 * f + 8)) : 60 + dy;   // wh = height of the back wall
+    r.letter.x = r.x + dx + ROOM_BASE[i].lx * sx; r.letter.y = r.y + dy + ROOM_BASE[i].ly * sy;
   });
   const cx = M + rw + GX / 2, cy = M + rh + GT / 2;
   ROOM_GEO = {cx, cy, sx: cx, sy: cy + GT / 2 + 50};
@@ -1466,10 +1479,12 @@ function drawRoomsScene() {
 }
 
 function drawPerson(x,y,body,hat) {
+  ctx.save(); ctx.translate(x, y + 22); ctx.scale(NPC_SCALE, NPC_SCALE); ctx.translate(-x, -(y + 22));
   ctx.fillStyle = "rgba(45,35,43,.3)"; ctx.fillRect(x-14,y+15,28,7);
   ctx.fillStyle = body; ctx.fillRect(x-12,y-22,24,34);
   ctx.fillStyle = "#d9ad92"; ctx.fillRect(x-8,y-20,16,12);
   ctx.fillStyle = hat; ctx.fillRect(x-11,y-29,22,9);
+  ctx.restore();
 }
 
 function drawLobby() {
@@ -1483,7 +1498,15 @@ function drawLobby() {
   ctx.fillStyle = "#8f4a55"; ctx.fillRect(cx-cW/2,cCy-cH/2,cW,cH);
   ctx.strokeStyle = "#e7c76a"; ctx.strokeRect(cx-cW/2+12,cCy-cH/2+12,cW-24,cH-24);
 
-  const signDy = (DEV === "mobile" && innerWidth > innerHeight) ? 66 : 0;   // phone landscape: lower the sign so the floating CASE bar doesn't cover it
+  let signDy = 0;
+  if (DEV !== "pc") {
+    const mb = document.getElementById("missionBar"), cr = canvas.getBoundingClientRect();
+    if (mb && cr.width) {
+      const bottom = mb.getBoundingClientRect().bottom - cr.top;                 // CASE bar bottom, in screen px over the canvas
+      const top = Math.max(14, Math.min(90, bottom / (cr.width / canvas.width * LB.s) + (DEV === "tablet" ? 22 : 8)));
+      signDy = top - 14;
+    }
+  }   // phone landscape: lower the sign so the floating CASE bar doesn't cover it
   ctx.fillStyle = "#3a2825"; ctx.fillRect(cx-170,14+signDy,340,56);
   ctx.fillStyle = "#f2d58b"; ctx.font = '14px "Press Start 2P"'; ctx.textAlign = "center"; ctx.fillText("THE SPIRIT INN",cx,50+signDy); ctx.textAlign = "left";
   drawWindow(cx-380,42); drawWindow(cx+300,42); drawLantern(cx-210,0,3,10); drawLantern(cx+210,0,3,10);
@@ -1610,48 +1633,54 @@ ctx.font = '10px "Press Start 2P"';
 
 }
 
-function drawFurniture(i,r) {
-drawWindow(r.x+25,r.y+12);
-drawClock(r.x+185,r.y+14);
-drawLantern(r.x+265,r.y+3,2,3);
+function drawFurniture(i,rr) {
+const R = rooms[i];
+const X = x => R.x + RS.dx + x * RS.sx, Y = y => R.y + RS.dy + y * RS.sy;
+const S = (fn, x, y, ...a) => {           // draw one item RS.f times bigger, growing from its own top-left corner
+  if (RS.f === 1) { fn(x, y, ...a); return; }
+  ctx.save(); ctx.translate(x, y); ctx.scale(RS.f, RS.f); ctx.translate(-x, -y); fn(x, y, ...a); ctx.restore();
+};
+S(drawWindow, X(25),Y(12));
+S(drawClock, X(185),Y(14));
+S(drawLantern, X(265),Y(3),2,3);
 
 // bed
-drawBed(r.x+190,r.y+155,i);
+S(drawBed, X(190),Y(155),i);
 
 if(i===0) {
-drawWardrobe(r.x+320,r.y+95);
-drawPlant(r.x+80,r.y+100);
-drawNightstand(r.x+275,r.y+165);
-drawBox(r.x+40,r.y+195);
-drawBooks(r.x+95,r.y+180);
+S(drawWardrobe, X(320),Y(95));
+S(drawPlant, X(80),Y(100));
+S(drawNightstand, X(275),Y(165));
+S(drawBox, X(40),Y(195));
+S(drawBooks, X(95),Y(180));
 }
 
 if(i===1) {
-drawDesk(r.x+65,r.y+145);
-drawDrawer(r.x+320,r.y+145);
-drawBookshelf(r.x+260,r.y+80);
-drawLamp(r.x+105,r.y+125);
+S(drawDesk, X(65),Y(145));
+S(drawDrawer, X(320),Y(145));
+S(drawBookshelf, X(260),Y(80));
+S(drawLamp, X(105),Y(125));
 
-drawBox(r.x+385,r.y+210);
+S(drawBox, X(385),Y(210));
 }
 
 if(i===2) {
-drawSofa(r.x+180,r.y+145);
-drawTV(r.x+65,r.y+95);
-drawCurtain(r.x+15,r.y+8);
-drawPlant(r.x+350,r.y+100);
-drawCoffeeTable(r.x+205,r.y+210);
-drawPicture(r.x+315,r.y+18);
-drawBox(r.x+55,r.y+205);
+S(drawSofa, X(180),Y(145));
+S(drawTV, X(65),Y(95));
+S(drawCurtain, X(15),Y(8));
+S(drawPlant, X(350),Y(100));
+S(drawCoffeeTable, X(205),Y(210));
+S(drawPicture, X(315),Y(18));
+S(drawBox, X(55),Y(205));
 }
 
 if(i===3) {
-drawCandles(r.x+105,r.y+95);
-drawPicture(r.x+315,r.y+15);
-drawCabinet(r.x+55,r.y+105);
-drawBooks(r.x+345,r.y+160);
-drawChair(r.x+150,r.y+210);
-drawDoll(r.x+355,r.y+220);
+S(drawCandles, X(105),Y(95));
+S(drawPicture, X(315),Y(15));
+S(drawCabinet, X(55),Y(105));
+S(drawBooks, X(345),Y(160));
+S(drawChair, X(150),Y(210));
+S(drawDoll, X(355),Y(220));
 }
 }
 
@@ -1935,13 +1964,16 @@ ctx.fillRect(x+5,y+10,6,35);
 ctx.fillRect(x+34,y+10,6,35);
 }
 
+const NPC_SCALE = 1.4;   // all NPCs (lobby staff, police, room doll) on every device
 function drawDoll(x,y) {
+ctx.save(); ctx.translate(x+15, y+33); ctx.scale(NPC_SCALE, NPC_SCALE); ctx.translate(-(x+15), -(y+33));
 ctx.fillStyle="#6c5664";
 ctx.fillRect(x+6,y+8,18,25);
 ctx.fillStyle="#d8a895";
 ctx.fillRect(x+5,y-6,20,18);
 ctx.fillStyle="#3e3541";
 ctx.fillRect(x+5,y-10,20,7);
+ctx.restore();
 }
 
 // pixel envelope: sealed with a red heart until it has been read, then shown open with the letter peeking out
@@ -1973,7 +2005,7 @@ function paintGrid(g, x, y, u) {
 }
 
 function drawHiddenLetter(r,i) {
-const {x,y}=r.letter, u=2;
+const {x,y}=r.letter, u=2*RS.f;
 ctx.fillStyle="rgba(45,35,43,.25)";
 if(found[i]) {
 ctx.fillRect(x-12,y+12,24,2);
