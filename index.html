@@ -596,7 +596,7 @@ Back to the lobby
 <div class="pixel text-[10px] text-[#9fd4ad] mt-3">CASE CLOSED!</div>
 <div id="endCase" class="text-[11px] text-[#a99eaa] mt-1"></div>
 <p class="text-sm mt-3 text-[#f5eadb]">"<span class="hl-role" id="endWord"></span>" means: <span id="endMeaning"></span>.</p>
-<div class="pixel text-[8px] text-[#e7c76a] mt-3">SCORE <span id="finalScore">0</span></div>
+<div class="pixel text-[8px] text-[#e7c76a] mt-3"><span id="scoreLbl">SCORE</span> <span id="finalScore">0</span></div>
 <button id="endBtn" onclick="nextCase()" class="w-full mt-4 bg-[#d3a15a] hover:bg-[#e4b56b] text-[#211e2d] py-2 rounded-lg pixel text-[8px]">PLAY AGAIN</button>
 </div></div>
 
@@ -965,7 +965,7 @@ function exitLevel2() {
 }
 window.addEventListener("message", e => {
   if (scene !== "level2" || !s2Frame || e.source !== s2Frame.contentWindow) return;
-  if (e.data === "sw-done") { cleared2 = true; writeSave(); }
+  if (typeof e.data === "string" && e.data.indexOf("sw-done") === 0) { cleared2 = true; writeSave(); }
   else if (e.data === "sw-exit") exitLevel2();
   else if (e.data === "sw-fs") goFullscreen();
 });
@@ -1522,6 +1522,8 @@ function chooseAnswer(i) {
     {who:"detective", text:"Thank you, officer. Case closed!"}
   ], () => {
     setStage(3);
+    const lvlEnd = justCleared || !queue.length;
+    $("scoreLbl").textContent = lvlEnd ? "LEVEL 1 FINAL SCORE" : "SCORE";
     $("finalScore").textContent = score;
     $("endWord").textContent = cur.word;
     $("endMeaning").textContent = meaning;
@@ -1639,7 +1641,7 @@ function drawPrompt(o) {
 function bubbleK() {
   const ctxScale = scene === "lobby" ? LB.s : (scene === "rooms" ? CAM.z : 1);
   const base = Math.min(2.2, Math.max(1, 800 / canvas.getBoundingClientRect().width));
-  const m = (DEV === "mobile" || Math.min(innerWidth, innerHeight) < 600) ? 0.9 : DEV === "tablet" ? 1.1 : 1.45;
+  const m = (DEV === "mobile" || Math.min(innerWidth, innerHeight) < 600) ? 0.9 : DEV === "tablet" ? 1.1 : 1.2;
   return base * m / ctxScale;
 }
 function drawBubble() {
