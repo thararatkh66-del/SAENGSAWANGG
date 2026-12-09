@@ -242,8 +242,9 @@ main > div { flex: none; }
 /* ===== Phones & tablets: portrait = header + game + controls underneath ===== */
 html.touch header { padding-right: 56px; }
 html.touch #ctrlBar { display: none; }
-#rotHint { display: none; text-align: center; font-size: 11px; color: #a9a1b0; }
+#rotHint { display: none; text-align: center; font-size: 17px; font-weight: 700; line-height: 1.35; color: #ffd98a; background: #2c2740; border: 2px solid #e7c76a; border-radius: 12px; padding: 10px 14px; margin: 8px 10px; box-shadow: 0 0 14px rgba(231,199,106,.35); }
 @media (orientation: portrait) { html.touch #rotHint { display: block; } }
+@media (orientation: portrait) { html.touch body.on-title #rotHint { position: fixed; z-index: 200; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 28px); width: max-content; max-width: 90vw; margin: 0; } }
 html.touch #touchPad { flex: none; margin: 0; padding: 4px 22px 10px; }
 
 /* ===== Phones & tablets: landscape = the game fills the whole screen, controls float on top ===== */
@@ -298,7 +299,7 @@ body.on-title {
   padding: 0;
   background: linear-gradient(#050814 0, #1f2e54 78%, #080d1c 78%);
 }
-body.on-title header, body.on-title #missionBar, body.on-title #ctrlBar, body.on-title #rotHint { display: none !important; }
+body.on-title header, body.on-title #missionBar, body.on-title #ctrlBar { display: none !important; }
 body.on-title main { padding: 0; gap: 0; max-width: none; margin: 0; }
 body.on-title #gameCanvas { border-radius: 0; box-shadow: none; }
 
@@ -341,6 +342,8 @@ html.touch #fsBtn { display: flex; }
   font-family: 'Press Start 2P', monospace; font-size: clamp(18px, min(5.4vw, 11vh), 68px); line-height: 1.3; letter-spacing: 2px; text-indent: 2px; width: 100%; text-align: center;
   color: #ffe9a0; text-shadow: 4px 4px 0 #c27a2c, 8px 8px 0 #4a2a0e;
 }
+.gate-rot { display: none; }
+@media (orientation: portrait) { html.touch .gate-rot { display: block; margin-top: 26px; max-width: 86vw; padding: 10px 14px; font-size: 17px; font-weight: 700; line-height: 1.35; color: #ffd98a; background: rgba(44,39,64,.92); border: 2px solid #e7c76a; border-radius: 12px; box-shadow: 0 0 14px rgba(231,199,106,.35); } }
 .gate-sub { width: 100%; text-align: center; margin-top: 30px; font-family: 'Press Start 2P', monospace; font-size: clamp(8px, 1.15vw, 14px); line-height: 2; color: #c3cdf0; text-shadow: 2px 2px 0 #0a0d1e; }
 .fs-go {
   margin-top: 46px; position: relative; display: inline-block; padding: 22px 48px; border: 0; border-radius: 0; cursor: pointer;
@@ -364,8 +367,8 @@ html.touch #fsBtn { display: flex; }
 }
 #fsToast {
   position: fixed; z-index: 210; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%);
-  max-width: min(90vw, 420px); padding: 10px 14px; background: rgba(0,0,0,.88); color: #ffd9a8;
-  border: 1px solid #e7c76a; border-radius: 10px; font-size: 13px; text-align: center; pointer-events: none;
+  max-width: min(92vw, 460px); padding: 14px 18px; background: rgba(0,0,0,.92); color: #ffe9c4;
+  border: 2px solid #e7c76a; border-radius: 12px; font-size: 17px; font-weight: 700; line-height: 1.4; text-align: center; pointer-events: none;
 }
 
 /* ===== Level 2 (Stage 2: The Hollow City) runs in its own frame ===== */
@@ -503,7 +506,7 @@ html.touch body #actBtn:active { opacity: .75; }
 </div>
 
 
-<div id="rotHint">↻ Rotate your device for a bigger view</div>
+<div id="rotHint">📱↻ Rotate your device sideways to play</div>
 
 <div id="touchPad" class="items-center justify-between px-3">
 <div id="joy"><div id="joyKnob"></div></div>
@@ -526,6 +529,7 @@ html.touch body #actBtn:active { opacity: .75; }
     <div class="gate-title">SAENG<br>SAWANG</div>
     <div class="gate-sub">Every new word is a little light.</div>
     <button id="fsGoBtn" type="button" class="fs-go"><span class="arr">&#9654;</span><span id="fsGoMain">CLICK TO PLAY</span></button>
+    <div class="gate-rot">📱↻ Rotate your device sideways to play</div>
   </div>
 </div>
 <div id="fsToast" class="hidden"></div>
@@ -605,6 +609,8 @@ Back to the lobby
 <p class="text-sm mt-3 text-[#f5eadb]">"<span class="hl-role" id="endWord"></span>" means: <span id="endMeaning"></span>.</p>
 <div class="pixel text-[8px] text-[#e7c76a] mt-3"><span id="scoreLbl">SCORE</span> <span id="finalScore">0</span></div>
 <button id="endBtn" onclick="nextCase()" class="w-full mt-4 bg-[#d3a15a] hover:bg-[#e4b56b] text-[#211e2d] py-2 rounded-lg pixel text-[8px]">PLAY AGAIN</button>
+<button id="endMiss" class="hidden w-full mt-2 bg-[#9fd4ad] hover:bg-[#b4e3c0] text-[#211e2d] py-2 rounded-lg pixel text-[8px]">MISSED WORDS ONLY</button>
+<button id="endTitle" class="hidden w-full mt-3 bg-[#2c2740] hover:bg-[#3a3454] text-[#f5eadb] py-2 rounded-lg pixel text-[8px]">BACK TO TITLE</button>
 </div></div>
 
 <script>
@@ -1563,8 +1569,16 @@ function chooseAnswer(i) {
     $("endWord").textContent = cur.word;
     $("endMeaning").textContent = meaning;
     $("endCase").textContent = justCleared ? "LEVEL 1 CLEARED! LEVEL 2 UNLOCKED!" : (queue.length ? `Case ${caseNo} of ${runTotal}` : "LEVEL 1 COMPLETE");
-    $("endBtn").textContent = queue.length ? "NEXT CASE" : "BACK TO TITLE";
-    $("endBtn").onclick = queue.length ? nextCase : showTitle;
+    const nMiss = CASES.filter(c => missed1.includes(c.word)).length;
+    if (queue.length) {
+      $("endBtn").textContent = "NEXT CASE"; $("endBtn").onclick = nextCase; $("endMiss").classList.add("hidden"); $("endTitle").classList.add("hidden");
+    } else {          // end of the level: START OVER, MISSED WORDS ONLY (n), BACK TO TITLE
+      $("endBtn").textContent = "START OVER"; $("endBtn").onclick = () => { hide("endModal"); startLevel1("all"); };
+      $("endMiss").textContent = "MISSED WORDS ONLY (" + nMiss + ")";
+      $("endMiss").onclick = () => { hide("endModal"); startLevel1("missed"); };
+      $("endMiss").classList.toggle("hidden", !nMiss);
+      $("endTitle").classList.remove("hidden"); $("endTitle").onclick = showTitle;
+    }
     show("endModal");
   });
 }
