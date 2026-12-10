@@ -148,7 +148,26 @@ background: #e7c76a; border: 2px solid #f6e3a6; transform: translate(-50%,-50%);
 }
 .hidden { display: none !important; }
 
-/* ===== Gap-fill review (next-day spaced retrieval) ===== */
+/* ===== Black full-screen gate for touch devices: Apple = "add to Home Screen" first, then "rotate" (same position) ===== */
+#rotOverlay { display: none; position: fixed; inset: 0; z-index: 100000; background: #000; color: #f2d58b; overflow-y: auto; padding: 24px; text-align: center; font-family: 'Press Start 2P', monospace; font-size: 13px; line-height: 2; touch-action: pan-y; }
+#rotOverlay .rot-in { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 22px; max-width: 330px; }
+#rotOverlay .rot-ico { font-size: 44px; line-height: 1; animation: rotSpin 2.4s steps(4) infinite; }
+@keyframes rotSpin { 0%, 40% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) { html.touch #rotOverlay { display: flex; } }
+html.ios-web #rotOverlay { display: flex; }                   /* Apple, not on the Home Screen yet: shown in any orientation */
+#rotOverlay .rot-ios { display: none; }
+html.ios-web #rotOverlay .rot-ios { display: block; }
+html.ios-web #rotOverlay .rot-land, html.ios-web #rotOverlay .rot-ico { display: none; }   /* rotate message waits until the game is opened from the Home Screen */
+#rotOverlay .rot-step { color: #9fd4ad; font-size: 10px; margin-bottom: 4px; }
+#rotOverlay .rot-step2 { display: none; }
+html.ios-app #rotOverlay .rot-step2 { display: block; }
+#rotOverlay .rot-small { font-family: 'Kanit', sans-serif; font-size: 15px; line-height: 1.5; color: #cfc4d0; margin-top: 10px; max-width: 300px; }
+#rotOverlay .rot-small b { color: #f2d58b; font-weight: 600; }
+#rotOverlay .rot-share { display: inline-block; border: 2px solid #f2d58b; padding: 0 5px; font-family: 'Press Start 2P', monospace; font-size: 11px; }
+#rotOverlay .rot-skip { background: none; border: 0; margin-top: 8px; padding: 10px; color: #8f869a; font: 12px 'Kanit', sans-serif; text-decoration: underline; cursor: pointer; touch-action: manipulation; }
+@media (prefers-reduced-motion: reduce) { #rotOverlay .rot-ico { animation: none; } }
+
+/* ===== Review mode (fill-in-the-blank, spaced retrieval) ===== */
 .rv-paper { background:#121019; border:2px solid #51485b; border-radius:8px; padding:14px 12px; text-align:center; font-size:16px; line-height:1.6; color:#f5eadb; min-height:84px; display:flex; align-items:center; justify-content:center; }
 .rv-blank { display:inline-block; min-width:78px; height:1.1em; vertical-align:text-bottom; margin:0 4px; border-bottom:3px solid #e7c76a; animation:rvBlink 1s steps(2) infinite; }
 .rv-blank.filled { min-width:0; height:auto; border-bottom:0; animation:none; }
@@ -482,6 +501,12 @@ html.touch body #actBtn:active { opacity: .75; }
 </head>
 
 <body>
+<div id="rotOverlay" role="alert"><div class="rot-in">
+<div class="rot-ico">📱</div>
+<div class="rot-ios"><div class="rot-step">STEP 1 OF 2</div><div>ADD TO HOME SCREEN</div><div class="rot-small">Tap <span class="rot-share">⬆</span> Share, then <b>Add to Home Screen</b>.<br>Open the game from your Home Screen.</div><button type="button" class="rot-skip" onclick="try{sessionStorage.setItem('ss_skip_add','1')}catch(e){};document.documentElement.classList.remove('ios-web')">Continue in browser</button></div>
+<div class="rot-land"><div class="rot-step rot-step2">STEP 2 OF 2</div>PLEASE ROTATE YOUR DEVICE<br>TO LANDSCAPE</div>
+</div></div>
+<script>(function(){var ua=navigator.userAgent||"",d=document.documentElement,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),sa=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),skip=false;try{skip=sessionStorage.getItem("ss_skip_add")==="1";}catch(e){}if(ios&&!sa&&!skip)d.classList.add("ios-web");if(ios&&sa)d.classList.add("ios-app");})();</script>
 
 <header class="px-3 py-3 border-b-4 border-[#3f384b] bg-[#1d1a27] flex items-center justify-between gap-3">
 <div class="flex items-center gap-3">
@@ -523,7 +548,6 @@ html.touch body #actBtn:active { opacity: .75; }
 </div>
 
 
-<div id="rotHint">📱↻ Rotate your device sideways to play</div>
 
 <div id="touchPad" class="items-center justify-between px-3">
 <div id="joy"><div id="joyKnob"></div></div>
@@ -634,7 +658,7 @@ Back to the lobby
 <div class="text-[11px] text-[#a99eaa] mt-2">Which words do you want to play?</div>
 <button id="modeAll" class="w-full mt-4 bg-[#d3a15a] hover:bg-[#e4b56b] text-[#211e2d] py-2 rounded-lg pixel text-[8px]">ALL WORDS</button>
 <button id="modeMiss" class="w-full mt-2 bg-[#9fd4ad] hover:bg-[#b4e3c0] text-[#211e2d] py-2 rounded-lg pixel text-[8px]">MISSED WORDS ONLY</button>
-<button id="modeGap" class="hidden w-full mt-2 bg-[#b9a6e8] hover:bg-[#cdbdf2] text-[#211e2d] py-2 rounded-lg pixel text-[8px]">GAP-FILL REVIEW</button>
+<button id="modeGap" class="hidden w-full mt-2 bg-[#b9a6e8] hover:bg-[#cdbdf2] text-[#211e2d] py-2 rounded-lg pixel text-[8px]">REVIEW</button>
 <div id="modeGapHint" class="hidden text-[10px] text-[#a99eaa] mt-1"></div>
 <button id="modeBack" class="w-full mt-3 text-xs text-[#aaa1b0] underline">Back</button>
 </div></div>
@@ -956,7 +980,7 @@ function setupTouch() {
 /* ================= TITLE SCREEN : SAENG SAWANG ================= */
 const SAVE_KEY = "saeng_sawang_v1";
 let learned = [], cleared1 = false, cleared2 = false, titleMsg = null, missed1 = [], missed2 = [];
-let rv = {}, rvAnnounced = false;
+let rv = {}, rvAnnounced = false, rvLast = {};
 function loadSave() {
   try {
     const d = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
@@ -968,111 +992,99 @@ function loadSave() {
       missed2.forEach(w => { rv[rvKey(2, w)] = {d: dayNo() - 1, r: 0, ok: 0}; });
     }
     rvPurge();
+    rvLast = (d.rvs && typeof d.rvs === "object") ? d.rvs : {};
   } catch (e) {}
 }
-function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({learned, cleared1, cleared2, missed1, missed2, rv})); } catch (e) {} }
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({learned, cleared1, cleared2, missed1, missed2, rv, rvs: rvLast})); } catch (e) {} }
 const learnedCount = () => CASES.filter(c => learned.includes(c.word)).length;
 
-/* ================= GAP-FILL REVIEW : missed words come back as fill-in-the-blank evidence ================= */
+/* ================= REVIEW : missed words come back as fill-in-the-blank evidence ================= */
 /* A miss is kept for GAP.days. It becomes due 1 day later; each clean review pushes the next one further out
    (1 -> 3 -> 7 days). After GAP.gaps.length clean reviews the file is closed. Any wrong tap restarts the schedule. */
-const GAP = { days: 30, gaps: [1, 3, 7], max: 8, sameDay: false };   // sameDay: true = ignore the waiting time (for testing)
+const GAP = { days: 30, gaps: [1, 3, 7], sameDay: false };   // sameDay: true = ignore the waiting time (for testing)
 const REVIEW_SENTENCES = {
  "1": {
   "distinct": [
-   "There is a ⟦distinct⟧ smell of cigarettes in here.",
-   "It is necessary to keep these two issues ⟦distinct⟧.",
-   "His voice was quiet but every word was ⟦distinct⟧."
+   "Thai and Chinese are two ⟦distinct⟧ languages.",
+   "Each ice cream flavor has its own ⟦distinct⟧ taste."
   ],
   "spinal column": [
-   "Vertebra is one of the bones of the backbone or ⟦spinal column⟧.",
-   "⟦Spinal column⟧ is located along your back.",
-   "The ⟦spinal column⟧ helps hold the body upright."
+   "Unlike mammals, insects do not have a ⟦spinal column⟧.",
+   "He got injured on his back, which damaged his ⟦spinal column⟧."
   ],
   "comprise": [
-   "Werewolf roles ⟦comprise⟧ Werewolves, Villagers, a Seer, a Doctor, and a Moderator.",
-   "The course ⟦comprises⟧ a class book, a practice book, and a CD.",
-   "Our house ⟦comprises⟧ six bedrooms and three living rooms."
+   "The team ⟦comprises⟧ five members.",
+   "A standard ream of paper ⟦comprises⟧ 500 sheets."
   ],
   "vertebrate": [
-   "⟦Vertebrates⟧ don’t include molluscs, arthropods, and worms."
+   "Worms and insects are invertebrates, whereas frogs and birds are ⟦vertebrates⟧.",
+   "A dog is a ⟦vertebrate⟧ because it is an animal with a backbone or spinal column."
   ],
   "majority": [
-   "The ⟦majority⟧ religion in Thailand is Theravada Buddhism.",
-   "The ⟦majority⟧ of the population in Thailand is female, which is 51.4%.",
-   "The ⟦majority⟧ of people prefer TV to radio."
+   "The ⟦majority⟧ of students voted for a field trip.",
+   "He spends a ⟦majority⟧ of his time helping her."
   ],
   "creature": [
-   "Fungi, bacteria, and plants are not usually called ⟦creatures⟧.",
-   "You are a ⟦creature⟧ because you are alive.",
-   "Many ⟦creatures⟧, such as birds, monkeys, and insects, live in the forest."
+   "Small ⟦creatures⟧ like rabbits and squirrels hide in the garden hedge.",
+   "Animals are ⟦creatures⟧, but plants, fungi, and bacteria are not."
   ],
   "ligament": [
-   "A ⟦ligament⟧ literally ties bones at joints.",
-   "⟦Ligaments⟧ connect bones to other bones and stabilize joints."
+   "He injured a ⟦ligament⟧ in his ankle, so he could not run for a week.",
+   "⟦Ligaments⟧ hold your ankle joint together and allow it to articulate."
   ],
   "limbs": [
-   "We use our ⟦limbs⟧ for swimming.",
-   "He lost his ⟦limbs⟧ due to World War II."
+   "After a long flight, she stood up to stretch her stiff ⟦limbs⟧.",
+   "Cold numbs the ⟦limbs⟧."
   ],
   "steer": [
-   "She ⟦steered⟧ her guests into the dining room.",
-   "He ⟦steered⟧ the car with one hand."
+   "Sailors are ⟦steering⟧ the ship in the right direction.",
+   "She ⟦steers⟧ the car carefully to prevent an accident."
   ],
   "separate": [
-   "Please ⟦separate⟧ the trash by type.",
-   "They ⟦separate⟧ the NIP and Excellence Program students into different buildings.",
-   "He cannot ⟦separate⟧ work from his personal life."
+   "We ⟦separate⟧ into different rooms now that we are older because we need our own privacy.",
+   "It is hard to ⟦separate⟧ fact from fiction."
   ]
  },
  "2": {
   "characteristic": [
-   "One of Holmes's ⟦characteristics⟧ is his ability to observe.",
-   "One of PARAMETER Gelato's ⟦characteristics⟧ is that it is ultrasmooth.",
-   "People have different ⟦characteristics⟧ because genetics, environment, and evolution."
+   "Waterproof fabric is a useful ⟦characteristic⟧ for a rain jacket.",
+   "Her most noticeable ⟦characteristic⟧ is her dry sense of humor."
   ],
   "fin": [
-   "The aircraft has a long tail ⟦fin⟧.",
-   "Most fish ⟦fins⟧ contain bones.",
-   "Fish ⟦fins⟧ provide propulsion, stability, steering, and braking."
+   "The aircraft has a tall tail ⟦fin⟧ to help keep it steady.",
+   "The Chinese are crazy for shark ⟦fins⟧."
   ],
   "condition": [
-   "We think taking a break from one another is the ideal ⟦condition⟧.",
-   "When the ⟦conditions⟧ change, we might get sick.",
-   "A good work-life balance helps us stay in good physical ⟦condition⟧."
+   "The plants thrive in warm, sunny ⟦conditions⟧.",
+   "The ⟦condition⟧ in which we need a part-time job is when our first job does not give us enough money."
   ],
   "organism": [
-   "⟦Organism⟧ combines organ + -ism to form a noun.",
-   "⟦Organisms⟧ include animals, plants, fungi, and single-celled organisms.",
-   "We are ⟦organisms⟧."
+   "A slime mold is a fungus-like ⟦organism⟧ that grows on grass.",
+   "A plant, animal, or fungus is a type of living ⟦organism⟧."
   ],
   "rotate": [
-   "The wheels ⟦rotate⟧ while the car is running.",
-   "The Earth ⟦rotates⟧ 360 degrees.",
-   "The satellite slowly ⟦rotates⟧ as it circles the earth."
+   "⟦Rotate⟧ your device to landscape mode before starting the game to play in full-screen mode.",
+   "⟦Rotate⟧ your device horizontally before starting the game to play in fullscreen mode."
   ],
   "elastic band": [
-   "You can build muscle with ⟦elastic bands⟧.",
-   "⟦Elastic bands⟧ can help you lose belly fat.",
-   "You can use an ⟦elastic band⟧ for exercise."
+   "Bebe uses an ⟦elastic band⟧ for her Pilates session.",
+   "We use ⟦elastic bands⟧ to stretch our limbs."
   ],
   "nerve": [
-   "Twelve pairs of cranial ⟦nerves⟧ connect directly to the brain and brainstem.",
-   "⟦Nerves⟧ relate to reflexes."
+   "⟦Nerves⟧ help us respond quickly to danger through reflex actions.",
+   "⟦Nerves⟧ carry signals that help the body perform a reflex action."
   ],
   "stretch": [
-   "It is good to ⟦stretch⟧ directly after exercising.",
-   "She woke up and ⟦stretched⟧ her arms above her head.",
-   "I ⟦stretch⟧ to reduce my back pain."
+   "We ⟦stretch⟧ our bodies after waking up.",
+   "We ⟦stretch⟧ our arms and legs to warm up before playing sports."
   ],
   "bend": [
-   "Please ⟦bend⟧ your knees when you lift heavy boxes.",
-   "She ⟦bends⟧ down to pick up her keys from the floor.",
-   "He ⟦bends⟧ over and kisses her cheek."
+   "A gymnast can ⟦bend⟧ her body in different ways.",
+   "We ⟦bend⟧ our arms to lift a heavy box."
   ],
   "reptile": [
-   "A dinosaur is a giant ⟦reptile⟧ from the past.",
-   "We can eat some ⟦reptiles⟧, such as lizards, chameleons, and snakes."
+   "Snakes, lizards, and turtles are ⟦reptiles⟧ because they have dry, scaly skin and breathe through their lungs.",
+   "A crocodile is a ⟦reptile⟧ with dry, scaly skin that lays eggs and breathes through its lungs."
   ]
  }
 };
@@ -1093,7 +1105,7 @@ const rvNextIn = lv => { const a = rvWords(lv).map(w => rvWait(rv[rvKey(lv, w)])
 
 let rvS = null, rvScene = null;
 function openReview(lv) {
-  const words = rvShuf(rvDue(lv)).slice(0, GAP.max);
+  const words = rvShuf(Object.keys(REVIEW_SENTENCES[lv]));      // review always covers all 10 words of the level
   if (!words.length) return;
   rvS = {lv, qs: words, i: 0, clean: 0, log: [], orbs: [], raf: 0, t: 0, calm: !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)};
   $("rvLevel").textContent = "LEVEL " + lv + " · CASE FILE REVIEW";
@@ -1109,8 +1121,8 @@ function closeReview() {
 function rvAsk() {
   const s = rvS, lv = s.lv, w = s.qs[s.i], list = REVIEW_SENTENCES[lv][w], k = rvKey(lv, w), e = rv[k];
   let idx = Math.floor(Math.random() * list.length);
-  if (list.length > 1 && e && idx === e.s) idx = (idx + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;   // not the sentence you saw last time
-  if (e) e.s = idx;
+  if (list.length > 1 && idx === rvLast[k]) idx = (idx + 1) % list.length;      // not the sentence you saw last time
+  rvLast[k] = idx;
   const raw = list[idx], m = raw.match(/⟦(.*?)⟧/), parts = raw.split(m[0]);
   s.word = w; s.form = m[1]; s.wrong = false; s.solved = false;
   $("rvSentence").innerHTML = rvEsc(parts[0]) + '<span class="rv-blank" id="rvBlank"></span>' + rvEsc(parts[1]);
@@ -1148,7 +1160,7 @@ function rvPick(o) {
   const b = $("rvBlank"); b.className = "rv-blank filled"; b.innerHTML = '<span class="hl-role">' + rvEsc(s.form) + "</span>";
   const e = rv[k]; let next;
   if (!s.wrong) { s.clean++; if (e) { e.ok++; e.r = dayNo(); if (e.ok >= GAP.gaps.length) delete rv[k]; } }
-  if (!rv[k]) next = "file closed ✔"; else { const w = rvWait(rv[k]) || GAP.gaps[0]; next = w === 1 ? "back tomorrow" : "back in " + w + " days"; }
+  if (!rv[k]) next = e ? "file closed ✔" : "no problem ✔"; else { const w = rvWait(rv[k]) || GAP.gaps[0]; next = w === 1 ? "back tomorrow" : "back in " + w + " days"; }
   s.log.push({w: s.word, clean: !s.wrong, next});
   writeSave();
   msg.style.color = "#9fd4ad"; msg.textContent = s.wrong ? "Found it. This one comes back tomorrow." : "Evidence confirmed!";
@@ -1223,20 +1235,17 @@ function showTitle() {
 function startLevel1(mode) { l1Mode = mode === "missed" ? "missed" : "all"; document.body.classList.remove("on-title"); queue = []; nextCase(); applyCanvasMode(); }
 function askMode(lv) {
   const n = lv === 1 ? CASES.filter(c => missed1.includes(c.word)).length : missed2.length;
-  const nGap = rvActive(lv), due = rvDue(lv).length;
-  if (!n && !nGap) { if (lv === 1) startLevel1("all"); else startLevel2("all"); return; }       // nothing missed yet: no need to ask
+  const due = rvDue(lv).length, played = lv === 1 ? learned.length > 0 : cleared2;
+  if (!n && !rvActive(lv) && !played) { if (lv === 1) startLevel1("all"); else startLevel2("all"); return; }       // brand-new level: no need to ask
   $("modeTitle").textContent = "LEVEL " + lv;
   $("modeAll").textContent = "ALL WORDS (" + (lv === 1 ? CASES.length : 10) + ")";
   const mb = $("modeMiss"); mb.textContent = n ? "MISSED WORDS ONLY (" + n + ")" : "MISSED WORDS ONLY (NONE YET)";
   mb.disabled = !n; mb.style.opacity = n ? "" : ".4";
-  const gb = $("modeGap"), gh = $("modeGapHint");
-  gb.classList.toggle("hidden", !nGap);
-  gb.textContent = due ? "GAP-FILL REVIEW (" + due + " DUE)" : "GAP-FILL REVIEW (NONE DUE)";
-  gb.disabled = !due; gb.style.opacity = due ? "" : ".4";
-  const nx = due ? null : rvNextIn(lv);
-  gh.textContent = nx ? "Next review " + (nx === 1 ? "tomorrow" : "in " + nx + " days") : "";
-  gh.classList.toggle("hidden", !nx);
-  gb.onclick = () => { if (!due) return; hide("modeModal"); openReview(lv); };
+  const gb = $("modeGap"), gh = $("modeGapHint"), nx = due ? 0 : rvNextIn(lv);
+  gb.classList.remove("hidden"); gb.textContent = "REVIEW (10 WORDS)";
+  gh.textContent = due ? due + (due > 1 ? " words are" : " word is") + " ready for review" : (nx ? "Next scheduled review " + (nx === 1 ? "tomorrow" : "in " + nx + " days") : "");
+  gh.classList.toggle("hidden", !gh.textContent);
+  gb.onclick = () => { hide("modeModal"); openReview(lv); };
   $("modeAll").onclick = () => { hide("modeModal"); if (lv === 1) startLevel1("all"); else startLevel2("all"); };
   mb.onclick = () => { if (!n) return; hide("modeModal"); if (lv === 1) startLevel1("missed"); else startLevel2("missed"); };
   $("modeBack").onclick = () => hide("modeModal");
@@ -1378,7 +1387,7 @@ function titleClick(x,y) {
     else titleMsg = {text: `Clear Level 1 first to unlock Level 2 (${learnedCount()}/${CASES.length} words).`, until: Date.now() + 2800};
   }
   else if (inRect(TITLE_BTN.reset, x, y)) {
-    if (Date.now() < resetArmed) { resetArmed = 0; learned = []; cleared1 = false; cleared2 = false; missed1 = []; missed2 = []; rv = {}; writeSave(); titleMsg = {text: "Progress reset.", until: Date.now() + 1800}; }
+    if (Date.now() < resetArmed) { resetArmed = 0; learned = []; cleared1 = false; cleared2 = false; missed1 = []; missed2 = []; rv = {}; rvLast = {}; writeSave(); titleMsg = {text: "Progress reset.", until: Date.now() + 1800}; }
     else { resetArmed = Date.now() + 3000; titleMsg = {text: "Tap RESET again to erase all progress.", until: Date.now() + 3000}; }
   }
 }
