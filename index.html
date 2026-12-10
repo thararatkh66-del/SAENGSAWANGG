@@ -149,7 +149,7 @@ background: #e7c76a; border: 2px solid #f6e3a6; transform: translate(-50%,-50%);
 .hidden { display: none !important; }
 
 /* ===== Black full-screen gate for touch devices: Apple = "add to Home Screen" first, then "rotate" (same position) ===== */
-#rotOverlay { display: none; position: fixed; inset: 0; z-index: 100000; background: #000; color: #f2d58b; overflow-y: auto; padding: 24px; text-align: center; font-family: 'Press Start 2P', monospace; font-size: 13px; line-height: 2; touch-action: pan-y; }
+#rotOverlay { display: none; position: fixed; inset: 0; z-index: 100000; background: rgba(20,14,9,.88); color: #f2d58b; overflow-y: auto; padding: 24px; text-align: center; font-family: 'Press Start 2P', monospace; font-size: 13px; line-height: 2; touch-action: pan-y; }
 #rotOverlay .rot-in { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 22px; max-width: 330px; }
 #rotOverlay .rot-ico { font-size: 44px; line-height: 1; animation: rotSpin 2.4s steps(4) infinite; }
 @keyframes rotSpin { 0%, 40% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
@@ -510,7 +510,6 @@ html.touch body #actBtn:active { opacity: .75; }
 
 <body>
 <div id="rotOverlay" role="alert"><div class="rot-in">
-<div class="rot-ico">📱</div>
 <div class="rot-ios"><div>ADD TO HOME SCREEN</div><div class="rot-small">Tap <span class="rot-share">⬆</span> Share, then <b>Add to Home Screen</b>.<br>Open the game from your Home Screen.</div><button type="button" class="rot-skip" onclick="try{sessionStorage.setItem('ss_skip_add','1')}catch(e){};document.documentElement.classList.remove('ios-web')">Continue in browser</button></div>
 <div class="rot-land">PLEASE ROTATE YOUR DEVICE<br>TO LANDSCAPE</div>
 </div></div>
