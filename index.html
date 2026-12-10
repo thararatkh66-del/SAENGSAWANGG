@@ -166,6 +166,14 @@ html.ios-app #rotOverlay .rot-step2 { display: block; }
 #rotOverlay .rot-share { display: inline-block; border: 2px solid #f2d58b; padding: 0 5px; font-family: 'Press Start 2P', monospace; font-size: 11px; }
 #rotOverlay .rot-skip { background: none; border: 0; margin-top: 8px; padding: 10px; color: #8f869a; font: 12px 'Kanit', sans-serif; text-decoration: underline; cursor: pointer; touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) { #rotOverlay .rot-ico { animation: none; } }
+/* solid black, nothing of the game may show through (iOS draws the status-bar area and some layers above a plain fixed box) */
+#rotOverlay { background: #000 !important; opacity: 1 !important; width: 100vw; height: 100vh; height: 100dvh; -webkit-transform: translateZ(0); transform: translateZ(0); }
+html.ios-web, html.ios-web body { background: #000 !important; }
+html.ios-web body > :not(#rotOverlay):not(script) { visibility: hidden !important; }
+@media (orientation: portrait) {
+  html.touch, html.touch body { background: #000 !important; }
+  html.touch body > :not(#rotOverlay):not(script) { visibility: hidden !important; }
+}
 
 /* ===== Review mode (fill-in-the-blank, spaced retrieval) ===== */
 .rv-paper { background:#121019; border:2px solid #51485b; border-radius:8px; padding:14px 12px; text-align:center; font-size:16px; line-height:1.6; color:#f5eadb; min-height:84px; display:flex; align-items:center; justify-content:center; }
