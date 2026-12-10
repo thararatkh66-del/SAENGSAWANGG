@@ -147,6 +147,23 @@ position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; border-radius:
 background: #e7c76a; border: 2px solid #f6e3a6; transform: translate(-50%,-50%); opacity: .9;
 }
 .hidden { display: none !important; }
+
+/* ===== Gap-fill review (next-day spaced retrieval) ===== */
+.rv-paper { background:#121019; border:2px solid #51485b; border-radius:8px; padding:14px 12px; text-align:center; font-size:16px; line-height:1.6; color:#f5eadb; min-height:84px; display:flex; align-items:center; justify-content:center; }
+.rv-blank { display:inline-block; min-width:78px; height:1.1em; vertical-align:text-bottom; margin:0 4px; border-bottom:3px solid #e7c76a; animation:rvBlink 1s steps(2) infinite; }
+.rv-blank.filled { min-width:0; height:auto; border-bottom:0; animation:none; }
+@keyframes rvBlink { 50% { border-bottom-color:transparent; } }
+.rv-sky { position:relative; height:clamp(200px, 36vh, 270px); margin-top:12px; overflow:hidden; border:3px solid #5e536d; box-shadow:inset 0 0 0 2px #100f18; background:#100f18; touch-action:manipulation; }
+.rv-sky canvas { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; image-rendering:crisp-edges; cursor:default; }
+.rv-orb { position:absolute; left:0; top:0; z-index:2; will-change:transform; white-space:nowrap; font-family:'Press Start 2P', monospace; font-size:8px; line-height:1.4; color:#fff1b8; background:#272335; border:3px solid #e7c76a; border-radius:0; padding:10px 12px; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; box-shadow:0 0 0 2px #100f18, 0 0 16px rgba(231,199,106,.45), inset 0 0 0 2px #39304b; }
+.rv-orb::before { content:""; position:absolute; left:50%; top:-9px; width:6px; height:6px; margin-left:-3px; background:#f6e3a6; box-shadow:0 0 6px #e7c76a; animation:rvFlick 1.3s steps(2) infinite; }
+@keyframes rvFlick { 50% { opacity:.35; } }
+.rv-orb:active { background:#39304b; }
+.rv-orb.ok { border-color:#9fd4ad; color:#d7f5df; box-shadow:0 0 0 2px #100f18, 0 0 20px rgba(159,212,173,.6), inset 0 0 0 2px #2c4a3a; }
+.rv-orb.bad { opacity:.22; border-color:#f0a69b; pointer-events:none; filter:grayscale(1); }
+.rv-orb.fade { opacity:.3; pointer-events:none; }
+.rv-sum-row { display:flex; justify-content:space-between; gap:8px; font-size:12px; padding:5px 8px; background:#121019; border:1px solid #51485b; border-radius:6px; margin-top:5px; text-align:left; }
+@media (prefers-reduced-motion: reduce) { .rv-blank, .rv-orb::before { animation:none; } }
 .modal {
 position: fixed;
 inset: 0;
@@ -595,11 +612,30 @@ Back to the lobby
 </div>
 </div>
 
+<div id="reviewModal" class="modal hidden"><div class="modal-card rounded-2xl p-4">
+<div class="flex justify-between items-center pixel text-[8px] text-[#e7c76a]"><span id="rvLevel">LEVEL 1 · CASE FILE REVIEW</span><span id="rvProg"></span></div>
+<div id="rvPlay">
+<div class="pixel text-[9px] text-[#f2d58b] text-center mt-3">🕵️ A WORD IS MISSING FROM THE FILE</div>
+<div class="rv-paper mt-3"><div id="rvSentence"></div></div>
+<div id="rvSky" class="rv-sky"><canvas id="rvBg"></canvas></div>
+<p id="rvMsg" class="text-xs text-center mt-3 min-h-[18px] text-[#bcb3c3]"></p>
+<button id="rvNext" class="hidden w-full mt-2 bg-[#d3a15a] hover:bg-[#e4b56b] text-[#211e2d] py-2 rounded-lg pixel text-[8px]">NEXT</button>
+</div>
+<div id="rvEnd" class="hidden text-center">
+<div class="text-5xl mt-3">🕵️</div>
+<div class="pixel text-[10px] text-[#9fd4ad] mt-3">FILE REVIEWED</div>
+<div id="rvScore" class="text-[11px] text-[#a99eaa] mt-1"></div>
+<div id="rvList" class="mt-3"></div>
+</div>
+<button id="rvBack" class="w-full mt-3 text-xs text-[#aaa1b0] underline">Back to title</button>
+</div></div>
 <div id="modeModal" class="modal hidden"><div class="modal-card rounded-2xl p-5 text-center">
 <div id="modeTitle" class="pixel text-[10px] text-[#e7c76a]">LEVEL 1</div>
 <div class="text-[11px] text-[#a99eaa] mt-2">Which words do you want to play?</div>
 <button id="modeAll" class="w-full mt-4 bg-[#d3a15a] hover:bg-[#e4b56b] text-[#211e2d] py-2 rounded-lg pixel text-[8px]">ALL WORDS</button>
 <button id="modeMiss" class="w-full mt-2 bg-[#9fd4ad] hover:bg-[#b4e3c0] text-[#211e2d] py-2 rounded-lg pixel text-[8px]">MISSED WORDS ONLY</button>
+<button id="modeGap" class="hidden w-full mt-2 bg-[#b9a6e8] hover:bg-[#cdbdf2] text-[#211e2d] py-2 rounded-lg pixel text-[8px]">GAP-FILL REVIEW</button>
+<div id="modeGapHint" class="hidden text-[10px] text-[#a99eaa] mt-1"></div>
 <button id="modeBack" class="w-full mt-3 text-xs text-[#aaa1b0] underline">Back</button>
 </div></div>
 <div id="endModal" class="modal hidden"><div class="modal-card rounded-2xl p-5 text-center">
@@ -867,7 +903,7 @@ function updateHud() {
   $("score").textContent = score;
   $("foundCount").textContent = found.filter(Boolean).length;
 }
-const anyModal = () => ["letterModal","meetingModal","endModal"].some(id => !$(id).classList.contains("hidden"));
+const anyModal = () => ["letterModal","meetingModal","endModal","reviewModal"].some(id => !$(id).classList.contains("hidden"));
 
 function beginCase() {
   found = [false,false,false,false]; allDone = false;
@@ -920,15 +956,255 @@ function setupTouch() {
 /* ================= TITLE SCREEN : SAENG SAWANG ================= */
 const SAVE_KEY = "saeng_sawang_v1";
 let learned = [], cleared1 = false, cleared2 = false, titleMsg = null, missed1 = [], missed2 = [];
+let rv = {}, rvAnnounced = false;
 function loadSave() {
   try {
     const d = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
     learned = Array.isArray(d.learned) ? d.learned : []; cleared2 = !!d.cleared2; missed1 = Array.isArray(d.missed1) ? d.missed1 : []; missed2 = Array.isArray(d.missed2) ? d.missed2 : [];
     cleared1 = learnedCount() >= CASES.length;        // Level 2 opens only when ALL Level 1 words are solved
+    rv = (d.rv && typeof d.rv === "object") ? d.rv : {};
+    if (!d.rv) {                                       // first load after this update: older misses become reviewable (due now)
+      missed1.forEach(w => { rv[rvKey(1, w)] = {d: dayNo() - 1, r: 0, ok: 0}; });
+      missed2.forEach(w => { rv[rvKey(2, w)] = {d: dayNo() - 1, r: 0, ok: 0}; });
+    }
+    rvPurge();
   } catch (e) {}
 }
-function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({learned, cleared1, cleared2, missed1, missed2})); } catch (e) {} }
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({learned, cleared1, cleared2, missed1, missed2, rv})); } catch (e) {} }
 const learnedCount = () => CASES.filter(c => learned.includes(c.word)).length;
+
+/* ================= GAP-FILL REVIEW : missed words come back as fill-in-the-blank evidence ================= */
+/* A miss is kept for GAP.days. It becomes due 1 day later; each clean review pushes the next one further out
+   (1 -> 3 -> 7 days). After GAP.gaps.length clean reviews the file is closed. Any wrong tap restarts the schedule. */
+const GAP = { days: 30, gaps: [1, 3, 7], max: 8, sameDay: false };   // sameDay: true = ignore the waiting time (for testing)
+const REVIEW_SENTENCES = {
+ "1": {
+  "distinct": [
+   "There is a ⟦distinct⟧ smell of cigarettes in here.",
+   "It is necessary to keep these two issues ⟦distinct⟧.",
+   "His voice was quiet but every word was ⟦distinct⟧."
+  ],
+  "spinal column": [
+   "Vertebra is one of the bones of the backbone or ⟦spinal column⟧.",
+   "⟦Spinal column⟧ is located along your back.",
+   "The ⟦spinal column⟧ helps hold the body upright."
+  ],
+  "comprise": [
+   "Werewolf roles ⟦comprise⟧ Werewolves, Villagers, a Seer, a Doctor, and a Moderator.",
+   "The course ⟦comprises⟧ a class book, a practice book, and a CD.",
+   "Our house ⟦comprises⟧ six bedrooms and three living rooms."
+  ],
+  "vertebrate": [
+   "⟦Vertebrates⟧ don’t include molluscs, arthropods, and worms."
+  ],
+  "majority": [
+   "The ⟦majority⟧ religion in Thailand is Theravada Buddhism.",
+   "The ⟦majority⟧ of the population in Thailand is female, which is 51.4%.",
+   "The ⟦majority⟧ of people prefer TV to radio."
+  ],
+  "creature": [
+   "Fungi, bacteria, and plants are not usually called ⟦creatures⟧.",
+   "You are a ⟦creature⟧ because you are alive.",
+   "Many ⟦creatures⟧, such as birds, monkeys, and insects, live in the forest."
+  ],
+  "ligament": [
+   "A ⟦ligament⟧ literally ties bones at joints.",
+   "⟦Ligaments⟧ connect bones to other bones and stabilize joints."
+  ],
+  "limbs": [
+   "We use our ⟦limbs⟧ for swimming.",
+   "He lost his ⟦limbs⟧ due to World War II."
+  ],
+  "steer": [
+   "She ⟦steered⟧ her guests into the dining room.",
+   "He ⟦steered⟧ the car with one hand."
+  ],
+  "separate": [
+   "Please ⟦separate⟧ the trash by type.",
+   "They ⟦separate⟧ the NIP and Excellence Program students into different buildings.",
+   "He cannot ⟦separate⟧ work from his personal life."
+  ]
+ },
+ "2": {
+  "characteristic": [
+   "One of Holmes's ⟦characteristics⟧ is his ability to observe.",
+   "One of PARAMETER Gelato's ⟦characteristics⟧ is that it is ultrasmooth.",
+   "People have different ⟦characteristics⟧ because genetics, environment, and evolution."
+  ],
+  "fin": [
+   "The aircraft has a long tail ⟦fin⟧.",
+   "Most fish ⟦fins⟧ contain bones.",
+   "Fish ⟦fins⟧ provide propulsion, stability, steering, and braking."
+  ],
+  "condition": [
+   "We think taking a break from one another is the ideal ⟦condition⟧.",
+   "When the ⟦conditions⟧ change, we might get sick.",
+   "A good work-life balance helps us stay in good physical ⟦condition⟧."
+  ],
+  "organism": [
+   "⟦Organism⟧ combines organ + -ism to form a noun.",
+   "⟦Organisms⟧ include animals, plants, fungi, and single-celled organisms.",
+   "We are ⟦organisms⟧."
+  ],
+  "rotate": [
+   "The wheels ⟦rotate⟧ while the car is running.",
+   "The Earth ⟦rotates⟧ 360 degrees.",
+   "The satellite slowly ⟦rotates⟧ as it circles the earth."
+  ],
+  "elastic band": [
+   "You can build muscle with ⟦elastic bands⟧.",
+   "⟦Elastic bands⟧ can help you lose belly fat.",
+   "You can use an ⟦elastic band⟧ for exercise."
+  ],
+  "nerve": [
+   "Twelve pairs of cranial ⟦nerves⟧ connect directly to the brain and brainstem.",
+   "⟦Nerves⟧ relate to reflexes."
+  ],
+  "stretch": [
+   "It is good to ⟦stretch⟧ directly after exercising.",
+   "She woke up and ⟦stretched⟧ her arms above her head.",
+   "I ⟦stretch⟧ to reduce my back pain."
+  ],
+  "bend": [
+   "Please ⟦bend⟧ your knees when you lift heavy boxes.",
+   "She ⟦bends⟧ down to pick up her keys from the floor.",
+   "He ⟦bends⟧ over and kisses her cheek."
+  ],
+  "reptile": [
+   "A dinosaur is a giant ⟦reptile⟧ from the past.",
+   "We can eat some ⟦reptiles⟧, such as lizards, chameleons, and snakes."
+  ]
+ }
+};
+const dayNo = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+const rvKey = (lv, w) => lv + "|" + w;
+const rvEsc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const rvShuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function rvMiss(lv, w) { const o = rv[rvKey(lv, w)]; rv[rvKey(lv, w)] = {d: dayNo(), r: 0, ok: 0, s: o ? o.s : -1}; }
+function rvPurge() {
+  const t = dayNo();
+  Object.keys(rv).forEach(k => { const e = rv[k]; if (!e || typeof e.d !== "number" || t - e.d > GAP.days) delete rv[k]; else { e.ok = e.ok | 0; e.r = e.r | 0; } });
+}
+const rvWords = lv => Object.keys(rv).filter(k => k.indexOf(lv + "|") === 0).map(k => k.slice(2)).filter(w => (REVIEW_SENTENCES[lv][w] || []).length);
+const rvActive = lv => rvWords(lv).length;
+function rvWait(e) { const last = e.ok > 0 ? e.r : e.d; return Math.max(0, last + GAP.gaps[Math.min(e.ok, GAP.gaps.length - 1)] - dayNo()); }
+const rvDue = lv => rvWords(lv).filter(w => GAP.sameDay || rvWait(rv[rvKey(lv, w)]) === 0);
+const rvNextIn = lv => { const a = rvWords(lv).map(w => rvWait(rv[rvKey(lv, w)])); return a.length ? Math.max(1, Math.min(...a)) : 0; };
+
+let rvS = null, rvScene = null;
+function openReview(lv) {
+  const words = rvShuf(rvDue(lv)).slice(0, GAP.max);
+  if (!words.length) return;
+  rvS = {lv, qs: words, i: 0, clean: 0, log: [], orbs: [], raf: 0, t: 0, calm: !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)};
+  $("rvLevel").textContent = "LEVEL " + lv + " · CASE FILE REVIEW";
+  hide("rvEnd"); show("rvPlay"); show("reviewModal");
+  $("rvBack").onclick = closeReview; $("rvNext").onclick = rvAdvance;
+  rvAsk();
+  rvS.raf = requestAnimationFrame(rvTick);
+}
+function closeReview() {
+  if (rvS) cancelAnimationFrame(rvS.raf);
+  rvS = null; hide("reviewModal");
+}
+function rvAsk() {
+  const s = rvS, lv = s.lv, w = s.qs[s.i], list = REVIEW_SENTENCES[lv][w], k = rvKey(lv, w), e = rv[k];
+  let idx = Math.floor(Math.random() * list.length);
+  if (list.length > 1 && e && idx === e.s) idx = (idx + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;   // not the sentence you saw last time
+  if (e) e.s = idx;
+  const raw = list[idx], m = raw.match(/⟦(.*?)⟧/), parts = raw.split(m[0]);
+  s.word = w; s.form = m[1]; s.wrong = false; s.solved = false;
+  $("rvSentence").innerHTML = rvEsc(parts[0]) + '<span class="rv-blank" id="rvBlank"></span>' + rvEsc(parts[1]);
+  $("rvProg").textContent = (s.i + 1) + "/" + s.qs.length;
+  $("rvMsg").style.color = "#bcb3c3"; $("rvMsg").textContent = "Tap the lantern with the missing word.";
+  hide("rvNext");
+  const sky = $("rvSky"); sky.querySelectorAll(".rv-orb").forEach(o => o.remove());
+  const labels = rvShuf([w, ...rvShuf(Object.keys(REVIEW_SENTENCES[lv]).filter(x => x !== w)).slice(0, 3)]);
+  const W = sky.clientWidth, H = sky.clientHeight, cells = rvShuf([0, 1, 2, 3]);
+  s.orbs = labels.map((t, n) => {
+    const el = document.createElement("button"); el.type = "button"; el.className = "rv-orb"; el.textContent = t; sky.appendChild(el);
+    const o = {t, el, w: el.offsetWidth, h: el.offsetHeight, vx: 0, vy: 0, gone: false};
+    const cw = W / 2, ch = H / 2, c = cells[n];
+    o.x = (c % 2) * cw + Math.random() * Math.max(0, cw - o.w); o.y = 12 + Math.floor(c / 2) * ch + Math.random() * Math.max(0, ch - o.h - 14);
+    const sp = s.calm ? 0 : 20 + Math.random() * 14, a = Math.random() * 6.283; o.vx = Math.cos(a) * sp; o.vy = Math.sin(a) * sp;
+    el.addEventListener("pointerdown", ev => { ev.preventDefault(); rvPick(o); });
+    return o;
+  });
+}
+function rvPick(o) {
+  const s = rvS; if (!s || s.solved || o.gone) return;
+  const lv = s.lv, k = rvKey(lv, s.word), msg = $("rvMsg");
+  if (o.t !== s.word) {
+    o.gone = true; o.el.classList.add("bad"); o.el.disabled = true;
+    if (!s.wrong) {                                         // first wrong tap restarts this word's schedule
+      s.wrong = true; rvMiss(lv, s.word);
+      const ml = lv === 1 ? missed1 : missed2; if (!ml.includes(s.word)) ml.push(s.word);
+      writeSave();
+    }
+    msg.style.color = "#f0a69b"; msg.textContent = "Not this one. Read the sentence again.";
+    return;
+  }
+  s.solved = true; o.vx = o.vy = 0; o.el.classList.add("ok");
+  s.orbs.forEach(x => { if (x !== o && !x.gone) x.el.classList.add("fade"); });
+  const b = $("rvBlank"); b.className = "rv-blank filled"; b.innerHTML = '<span class="hl-role">' + rvEsc(s.form) + "</span>";
+  const e = rv[k]; let next;
+  if (!s.wrong) { s.clean++; if (e) { e.ok++; e.r = dayNo(); if (e.ok >= GAP.gaps.length) delete rv[k]; } }
+  if (!rv[k]) next = "file closed ✔"; else { const w = rvWait(rv[k]) || GAP.gaps[0]; next = w === 1 ? "back tomorrow" : "back in " + w + " days"; }
+  s.log.push({w: s.word, clean: !s.wrong, next});
+  writeSave();
+  msg.style.color = "#9fd4ad"; msg.textContent = s.wrong ? "Found it. This one comes back tomorrow." : "Evidence confirmed!";
+  $("rvNext").textContent = s.i + 1 >= s.qs.length ? "FINISH" : "NEXT"; show("rvNext");
+}
+function rvAdvance() {
+  const s = rvS; if (!s || !s.solved) return;
+  if (++s.i < s.qs.length) { rvAsk(); return; }
+  hide("rvPlay"); show("rvEnd");
+  $("rvProg").textContent = "";
+  $("rvScore").textContent = s.clean + " of " + s.qs.length + " right on the first try";
+  $("rvList").innerHTML = s.log.map(r => '<div class="rv-sum-row"><span>' + (r.clean ? "✔ " : "✖ ") + rvEsc(r.w) + '</span><span style="color:#a99eaa">' + r.next + "</span></div>").join("");
+}
+function rvTick(ts) {
+  const s = rvS; if (!s) return;
+  const dt = Math.min(.05, (ts - (s.t || ts)) / 1000); s.t = ts;
+  const sky = $("rvSky"), W = sky.clientWidth, H = sky.clientHeight;
+  if (W && H) {
+    const L = s.orbs.filter(o => !o.gone);
+    L.forEach(o => {
+      o.x += o.vx * dt; o.y += o.vy * dt;
+      const mx = Math.max(0, W - o.w), my = Math.max(0, H - o.h), top = 10;
+      if (o.x < 0) { o.x = 0; o.vx = Math.abs(o.vx); } else if (o.x > mx) { o.x = mx; o.vx = -Math.abs(o.vx); }
+      if (o.y < top) { o.y = top; o.vy = Math.abs(o.vy); } else if (o.y > my) { o.y = my; o.vy = -Math.abs(o.vy); }
+    });
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {          // lanterns bounce off each other
+      const a = L[i], b = L[j], dx = (a.x + a.w / 2) - (b.x + b.w / 2), dy = (a.y + a.h / 2) - (b.y + b.h / 2);
+      const ox = (a.w + b.w) / 2 - Math.abs(dx), oy = (a.h + b.h) / 2 - Math.abs(dy);
+      if (ox > 0 && oy > 0) {
+        if (ox < oy) { const sg = dx < 0 ? -1 : 1; a.x += sg * ox / 2; b.x -= sg * ox / 2; const t = a.vx; a.vx = b.vx; b.vx = t; if (Math.sign(a.vx) === -sg) a.vx = -a.vx; if (Math.sign(b.vx) === sg) b.vx = -b.vx; }
+        else { const sg = dy < 0 ? -1 : 1; a.y += sg * oy / 2; b.y -= sg * oy / 2; const t = a.vy; a.vy = b.vy; b.vy = t; if (Math.sign(a.vy) === -sg) a.vy = -a.vy; if (Math.sign(b.vy) === sg) b.vy = -b.vy; }
+      }
+    }
+    s.orbs.forEach(o => { o.el.style.transform = "translate(" + Math.round(o.x / 2) * 2 + "px," + Math.round(o.y / 2) * 2 + "px)"; });   // 2px steps: pixel-art motion
+    rvDrawBg(ts, W, H);
+  }
+  s.raf = requestAnimationFrame(rvTick);
+}
+function rvBuildScene(cw, ch) {
+  const r = (a, b) => a + Math.random() * (b - a), bld = [], win = [], stars = [], ff = [];
+  for (let n = 0; n < Math.max(14, cw * ch / 140); n++) stars.push({x: Math.floor(r(0, cw)), y: Math.floor(r(0, ch * .6)), p: r(0, 9)});
+  for (let x = 0; x < cw;) { const w = Math.floor(r(4, 9)), h = Math.floor(r(5, 14)); bld.push({x, w, h}); for (let q = 0; q < 3; q++) win.push({x: x + 1 + Math.floor(r(0, w - 2)), y: ch - h + 2 + Math.floor(r(0, h - 3)), on: Math.random() > .45}); x += w; }
+  for (let n = 0; n < 8; n++) ff.push({x: r(4, cw - 4), y: r(6, ch - 14), ax: r(3, 9), ay: r(2, 6), sx: r(.3, .9), sy: r(.3, .9), p: r(0, 6.28)});
+  return {stars, bld, win, ff};
+}
+function rvDrawBg(t, W, H) {
+  const cv = $("rvBg"), cw = Math.max(24, Math.ceil(W / 4)), ch = Math.max(24, Math.ceil(H / 4));
+  if (cv.width !== cw || cv.height !== ch || !rvScene) { cv.width = cw; cv.height = ch; rvScene = rvBuildScene(cw, ch); }
+  const g = cv.getContext("2d");
+  ["#100f18", "#14121f", "#191527", "#1f1a30"].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, Math.floor(ch * i / 4), cw, Math.ceil(ch / 4) + 1); });
+  rvScene.stars.forEach(a => { g.fillStyle = Math.floor(t / 700 + a.p) % 4 === 0 ? "#4a4160" : "#8a7fa0"; g.fillRect(a.x, a.y, 1, 1); });
+  g.fillStyle = "#f2e2b0"; g.fillRect(cw - 9, 4, 3, 5); g.fillRect(cw - 10, 5, 5, 3);
+  g.fillStyle = "#0b0a11"; rvScene.bld.forEach(b => g.fillRect(b.x, ch - b.h, b.w, b.h));
+  g.fillStyle = "#e7c76a"; rvScene.win.forEach(w => { if (w.on) g.fillRect(w.x, w.y, 1, 1); });
+  rvScene.ff.forEach(f => { const x = f.x + Math.sin(t / 1000 * f.sx + f.p) * f.ax, y = f.y + Math.cos(t / 1000 * f.sy + f.p) * f.ay; g.fillStyle = Math.sin(t / 380 + f.p) > 0 ? "#f6e3a6" : "#7d6b3c"; g.fillRect(Math.floor(x), Math.floor(y), 1, 1); });
+}
 
 function showTitle() {
   scene = "title"; dialogue = null; auto = null; active = null; player.dx = player.dy = 0;
@@ -936,6 +1212,10 @@ function showTitle() {
   found = [false,false,false,false]; score = 0; updateHud();
   $("missionText").textContent = "Choose a level to begin."; openMission(false);
   if (unlockNotice) { unlockNotice = false; titleMsg = {text: "Level 2 unlocked!", until: Date.now() + 3500}; }
+  else if (!rvAnnounced) {
+    const dn = rvDue(1).length + rvDue(2).length;
+    if (dn) { rvAnnounced = true; titleMsg = {text: "Case file reopened: " + dn + (dn > 1 ? " words" : " word") + " ready for review", until: Date.now() + 6000}; }
+  }
   document.body.classList.add("on-title");
   titleGate = false;
   applyCanvasMode();
@@ -943,11 +1223,20 @@ function showTitle() {
 function startLevel1(mode) { l1Mode = mode === "missed" ? "missed" : "all"; document.body.classList.remove("on-title"); queue = []; nextCase(); applyCanvasMode(); }
 function askMode(lv) {
   const n = lv === 1 ? CASES.filter(c => missed1.includes(c.word)).length : missed2.length;
-  if (!n) { if (lv === 1) startLevel1("all"); else startLevel2("all"); return; }       // nothing missed yet: no need to ask
+  const nGap = rvActive(lv), due = rvDue(lv).length;
+  if (!n && !nGap) { if (lv === 1) startLevel1("all"); else startLevel2("all"); return; }       // nothing missed yet: no need to ask
   $("modeTitle").textContent = "LEVEL " + lv;
   $("modeAll").textContent = "ALL WORDS (" + (lv === 1 ? CASES.length : 10) + ")";
   const mb = $("modeMiss"); mb.textContent = n ? "MISSED WORDS ONLY (" + n + ")" : "MISSED WORDS ONLY (NONE YET)";
   mb.disabled = !n; mb.style.opacity = n ? "" : ".4";
+  const gb = $("modeGap"), gh = $("modeGapHint");
+  gb.classList.toggle("hidden", !nGap);
+  gb.textContent = due ? "GAP-FILL REVIEW (" + due + " DUE)" : "GAP-FILL REVIEW (NONE DUE)";
+  gb.disabled = !due; gb.style.opacity = due ? "" : ".4";
+  const nx = due ? null : rvNextIn(lv);
+  gh.textContent = nx ? "Next review " + (nx === 1 ? "tomorrow" : "in " + nx + " days") : "";
+  gh.classList.toggle("hidden", !nx);
+  gb.onclick = () => { if (!due) return; hide("modeModal"); openReview(lv); };
   $("modeAll").onclick = () => { hide("modeModal"); if (lv === 1) startLevel1("all"); else startLevel2("all"); };
   mb.onclick = () => { if (!n) return; hide("modeModal"); if (lv === 1) startLevel1("missed"); else startLevel2("missed"); };
   $("modeBack").onclick = () => hide("modeModal");
@@ -1000,7 +1289,7 @@ window.addEventListener("message", e => {
   if (scene !== "level2" || !s2Frame || e.source !== s2Frame.contentWindow) return;
   if (typeof e.data === "string" && e.data.indexOf("sw-done") === 0) { cleared2 = true; writeSave(); }
   else if (e.data && e.data.sw === "l2ans" && typeof e.data.w === "string") {
-    if (!e.data.ok) { if (!missed2.includes(e.data.w)) missed2.push(e.data.w); }
+    if (!e.data.ok) { if (!missed2.includes(e.data.w)) missed2.push(e.data.w); rvMiss(2, e.data.w); }
     else if (e.data.first) missed2 = missed2.filter(w => w !== e.data.w);
     writeSave();
   }
@@ -1089,7 +1378,7 @@ function titleClick(x,y) {
     else titleMsg = {text: `Clear Level 1 first to unlock Level 2 (${learnedCount()}/${CASES.length} words).`, until: Date.now() + 2800};
   }
   else if (inRect(TITLE_BTN.reset, x, y)) {
-    if (Date.now() < resetArmed) { resetArmed = 0; learned = []; cleared1 = false; cleared2 = false; missed1 = []; missed2 = []; writeSave(); titleMsg = {text: "Progress reset.", until: Date.now() + 1800}; }
+    if (Date.now() < resetArmed) { resetArmed = 0; learned = []; cleared1 = false; cleared2 = false; missed1 = []; missed2 = []; rv = {}; writeSave(); titleMsg = {text: "Progress reset.", until: Date.now() + 1800}; }
     else { resetArmed = Date.now() + 3000; titleMsg = {text: "Tap RESET again to erase all progress.", until: Date.now() + 3000}; }
   }
 }
@@ -1318,7 +1607,7 @@ const isActKey = e => e.code === "Space" || e.code === "Enter" || e.code === "Nu
 function keyDown(e) {
   if (scene === "level2" || e.ctrlKey || e.metaKey || e.altKey) return;
   if (scene === "title") {
-    if (isActKey(e)) { e.preventDefault(); if (!e.repeat && $("modeModal").classList.contains("hidden")) askMode(1); }
+    if (isActKey(e)) { e.preventDefault(); if (!e.repeat && $("modeModal").classList.contains("hidden") && $("reviewModal").classList.contains("hidden")) askMode(1); }
     return;
   }
   if (isActKey(e)) {
@@ -1545,7 +1834,7 @@ function chooseAnswer(i) {
     const btn = $("opt"+i).closest("button");
     if (btn.disabled) return;
     btn.disabled = true; btn.style.opacity = ".4";        // a wrong choice can only cost points once
-    caseWrong = true; if (!missed1.includes(cur.word)) { missed1.push(cur.word); writeSave(); }
+    caseWrong = true; rvMiss(1, cur.word); if (!missed1.includes(cur.word)) missed1.push(cur.word); writeSave();
     score = Math.max(0, score - 50); updateHud();
     $("answerMsg").textContent = "Not yet! −50 points. Re-read your notes and connect the evidence.";
     return;
