@@ -191,6 +191,15 @@ html.ios-web body > :not(#rotOverlay):not(script) { visibility: hidden !importan
 .rv-orb.fade { opacity:.3; pointer-events:none; }
 .rv-sum-row { display:flex; justify-content:space-between; gap:8px; font-size:12px; padding:5px 8px; background:#121019; border:1px solid #51485b; border-radius:6px; margin-top:5px; text-align:left; }
 @media (prefers-reduced-motion: reduce) { .rv-blank, .rv-orb::before { animation:none; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  #reviewModal .modal-card { padding: 8px 12px !important; }
+  #reviewModal #rvPlay > .pixel { display: none; }
+  #reviewModal .rv-paper { min-height: 48px; padding: 6px 10px; font-size: 14px; line-height: 1.4; margin-top: 6px !important; }
+  #reviewModal .rv-sky { height: clamp(118px, 34vh, 150px); margin-top: 6px; }
+  #reviewModal #rvMsg { margin-top: 4px !important; min-height: 14px !important; }
+  #reviewModal #rvNext { margin-top: 4px !important; padding-top: 7px; padding-bottom: 7px; }
+  #reviewModal #rvBack { margin-top: 4px !important; }
+}
 .modal {
 position: fixed;
 inset: 0;
@@ -1171,7 +1180,7 @@ function rvPick(o) {
   s.log.push({w: s.word, clean: !s.wrong, next});
   writeSave();
   msg.style.color = "#9fd4ad"; msg.textContent = s.wrong ? "Found it. This one comes back tomorrow." : "Evidence confirmed!";
-  $("rvNext").textContent = s.i + 1 >= s.qs.length ? "FINISH" : "NEXT"; show("rvNext");
+  $("rvNext").textContent = s.i + 1 >= s.qs.length ? "FINISH" : "NEXT"; show("rvNext"); try { $("rvNext").scrollIntoView({block: "nearest"}); } catch (e) {}
 }
 function rvAdvance() {
   const s = rvS; if (!s || !s.solved) return;
