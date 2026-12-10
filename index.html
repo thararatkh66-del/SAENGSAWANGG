@@ -503,8 +503,8 @@ html.touch body #actBtn:active { opacity: .75; }
 <body>
 <div id="rotOverlay" role="alert"><div class="rot-in">
 <div class="rot-ico">📱</div>
-<div class="rot-ios"><div class="rot-step">STEP 1 OF 2</div><div>ADD TO HOME SCREEN</div><div class="rot-small">Tap <span class="rot-share">⬆</span> Share, then <b>Add to Home Screen</b>.<br>Open the game from your Home Screen.</div><button type="button" class="rot-skip" onclick="try{sessionStorage.setItem('ss_skip_add','1')}catch(e){};document.documentElement.classList.remove('ios-web')">Continue in browser</button></div>
-<div class="rot-land"><div class="rot-step rot-step2">STEP 2 OF 2</div>PLEASE ROTATE YOUR DEVICE<br>TO LANDSCAPE</div>
+<div class="rot-ios"><div>ADD TO HOME SCREEN</div><div class="rot-small">Tap <span class="rot-share">⬆</span> Share, then <b>Add to Home Screen</b>.<br>Open the game from your Home Screen.</div><button type="button" class="rot-skip" onclick="try{sessionStorage.setItem('ss_skip_add','1')}catch(e){};document.documentElement.classList.remove('ios-web')">Continue in browser</button></div>
+<div class="rot-land">PLEASE ROTATE YOUR DEVICE<br>TO LANDSCAPE</div>
 </div></div>
 <script>(function(){var ua=navigator.userAgent||"",d=document.documentElement,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),sa=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),skip=false;try{skip=sessionStorage.getItem("ss_skip_add")==="1";}catch(e){}if(ios&&!sa&&!skip)d.classList.add("ios-web");if(ios&&sa)d.classList.add("ios-app");})();</script>
 
